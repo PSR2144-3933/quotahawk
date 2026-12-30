@@ -2,7 +2,7 @@
 
 QuotaHawk is an independent, local-first Codex usage monitor. Follow concurrent sessions, check when your allowance resets, and trace a spike in usage down to a single turn.
 
-**[Windows x64 download](https://github.com/PSR2144-3933/quotahawk/releases/download/v1.0.0-rc.2/QuotaHawk-1.0.0-rc.2-windows-x64.zip)** · [Source and checksums](https://github.com/PSR2144-3933/quotahawk/releases/tag/v1.0.0-rc.2) · [MIT license](LICENSE) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
+**[Windows x64 download](https://github.com/PSR2144-3933/quotahawk/releases/download/v1.0.0-rc.3/QuotaHawk-1.0.0-rc.3-windows-x64.zip)** · [Source and checksums](https://github.com/PSR2144-3933/quotahawk/releases/tag/v1.0.0-rc.3) · [MIT license](LICENSE) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
 ![QuotaHawk dashboard with three active sessions, a weekly allowance and a five-hour activity chart.](docs/overview.png)
 
@@ -12,10 +12,10 @@ QuotaHawk is an independent, local-first Codex usage monitor. Follow concurrent 
 
 **Windows x64** — Extract the portable Windows ZIP and double-click **QuotaHawk.exe**. If you downloaded the source ZIP, see [From source](#from-source). The executable includes Python, the dashboard and its Windows host. It uses the installed [Microsoft WebView2 Runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution). If WebView2 cannot start, QuotaHawk opens the local dashboard in your default browser.
 
-**Version 1.0.0-rc.2 is an unsigned prerelease.** Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [release page](https://github.com/PSR2144-3933/quotahawk/releases/tag/v1.0.0-rc.2). A checksum verifies file integrity. It does not authenticate the publisher. You can also review the source and build it yourself.
+**Version 1.0.0-rc.3 is an unsigned prerelease.** Compare the ZIP's SHA-256 with `SHA256SUMS.txt` on the [release page](https://github.com/PSR2144-3933/quotahawk/releases/tag/v1.0.0-rc.3). A checksum verifies file integrity. It does not authenticate the publisher. You can also review the source and build it yourself.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\QuotaHawk-1.0.0-rc.2-windows-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\QuotaHawk-1.0.0-rc.3-windows-x64.zip
 ```
 
 ### Start with Windows
@@ -70,6 +70,19 @@ Select **5h** for the last five hours of local activity on any plan. The view sp
 ### Concurrent sessions
 
 QuotaHawk groups live sessions by their IDs, even in one workspace. It shows the three oldest active foreground turns first, with subagents after foreground work. Select **Show all** for more, or fold the list using its heading. Select a row to open that session's history. A turn waiting for its first metered response has a clock but may have no cost yet. Automatic safety reviews remain in history and stay out of the live list.
+
+### Comparing daily consumption
+
+Open **Daily use** beside **Check account**. Choose a day to see exact figures for the last two weeks. **Check Codex totals** requests the signed-in account's daily token counts. The action is optional. A missing account date is shown as a dash.
+
+| Figure | Meaning |
+| --- | --- |
+| Week used | Observed rises in the weekly usage meter during that day, in percentage points. Refills start a new interval. For example, a 40-point rise, a refill and another 15-point rise total 55 points. Rounded or missing readings limit the measurement. |
+| To last until reset | A suggested future pace calculated from the remaining balance and time until reset. |
+| Local tokens | Events recorded in this Codex home, including cached input. Local time and UTC can put the same request on different dates. |
+| Codex tokens | The token count the Codex app-server supplies for that date. QuotaHawk keeps the date as reported because the response does not include a time zone. The latest day can be incomplete. |
+
+The local calendar switch regroups only the readings collected on this device. Other devices, different history coverage and reporting delays can still produce differences. The account's token total does not provide a daily quota percentage. [Preview the daily view with sample data](docs/daily.png)
 
 ### Views
 
@@ -153,6 +166,8 @@ The Windows executable accepts the same arguments as `monitor.py`.
 python monitor.py status --range today
 python monitor.py status --range 5h --json
 python monitor.py status --live --json
+python monitor.py daily --live
+python monitor.py daily --range 30d --utc --live --json
 python monitor.py tool --provider antigravity --json
 python monitor.py tool --provider gemini --range 7d
 python monitor.py export --range 5h --redact --output recent.csv

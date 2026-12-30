@@ -14,7 +14,8 @@ from urllib.error import URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from quotahawk import __version__, providers, reports
-from quotahawk.account import SAMPLE_MESSAGE, AccountError, read_limits, save_limits
+from quotahawk.account import SAMPLE_MESSAGE, AccountError, read_daily_usage, read_limits, save_limits
+from quotahawk.daily import daily_report
 from quotahawk.access import HEADER, launch_key
 from quotahawk.desktop import Desktop, browser_url
 from quotahawk.index import Index, connect, default_home, describe_home
@@ -144,10 +145,39 @@ def pace_text(estimate):
     return f"{quota} | {tokens:,.0f} local tokens/hour ({estimate['outputPerHour']:,.0f} output/hour)"
 
 
+def daily_status(index, args):
+    count = {"today":1, "7d":7, "30d":30}[args.range]
+    official = None
+    if args.live:
+        try:
+            official = read_daily_usage(index.home)
+        except AccountError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+    with closing(connect(index.path)) as db:
+        db.execute("BEGIN")
+        report = daily_report(db, time.time(), "utc" if args.utc else "local", count)
+    for day in report["days"]:
+        day["codexTokens"] = official["days"].get(day["date"]) if official else None
+    report["latestCodexDate"] = official["latest"] if official else None
+    if args.json:
+        print(json.dumps(report,allow_nan=False))
+    else:
+        print(f"QuotaHawk | {report['zone']} days | weekly percentage points observed | local tokens | Codex tokens")
+        for day in report["days"]:
+            measured = "unknown" if day["points"] is None else f"{day['points']:g} pp"
+            refills = f" ({day['refills']} refills)" if day["refills"] else ""
+            remote = f"{day['codexTokens']:,}" if day["codexTokens"] is not None else "unreported" if args.live else "not checked"
+            print(f"{day['date']} | {measured}{refills} | {day['tokens']:,} | {remote}")
+        if official:
+            print(f"Latest Codex date {official['latest']}. Codex dates are shown as supplied.")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description="QuotaHawk | Local Codex usage monitor")
     parser.add_argument("--version", action="version", version=f"QuotaHawk {__version__}")
-    parser.add_argument("command", nargs="?", choices=("serve", "status", "export", "tool"), default="serve")
+    parser.add_argument("command", nargs="?", choices=("serve", "status", "daily", "export", "tool"), default="serve")
     parser.add_argument("--provider", choices=tuple(providers.NAMES), help="One optional provider to check with tool")
     parser.add_argument("--home", type=Path, help="Codex data directory (default: CODEX_HOME or ~/.codex)")
     parser.add_argument("--cache", type=Path, help="Path to the QuotaHawk index for this Codex home")
@@ -161,14 +191,19 @@ def main():
     parser.add_argument("--from", dest="first", help="First local date for a custom range (YYYY-MM-DD)")
     parser.add_argument("--to", dest="last", help="Last local date for a custom range (YYYY-MM-DD)")
     parser.add_argument("--json", action="store_true", help="Print a machine-readable status report")
-    parser.add_argument("--live", action="store_true", help="Ask the signed-in Codex CLI for current limits with status")
+    parser.add_argument("--live", action="store_true", help="Ask Codex for current limits with status or account totals with daily")
+    parser.add_argument("--utc", action="store_true", help="Group local readings into UTC days with daily")
     parser.add_argument("--output", type=Path, help="CSV destination for export (default: stdout)")
     parser.add_argument("--redact", action="store_true", help="Replace workspace, session and turn identifiers in CSV")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("--port must be between 0 and 65535")
-    if args.live and args.command != "status":
-        parser.error("--live is available with status")
+    if args.live and args.command not in ("status", "daily"):
+        parser.error("--live is available with status and daily")
+    if args.utc and args.command != "daily":
+        parser.error("--utc is available with daily")
+    if args.command == "daily" and (args.range not in ("7d", "30d", "today") or args.first or args.last):
+        parser.error("Use daily with --range today, 7d or 30d")
     if args.redact and args.command != "export":
         parser.error("--redact is available with export")
     if args.tray_only and (args.command != "serve" or os.name != "nt"):
@@ -201,6 +236,8 @@ def main():
     if stats["zstdMissing"] and not args.json:
         print("Compressed history needs a Zstandard reader. Use QuotaHawk.exe or install backports.zstd.",
               file=sys.stderr)
+    if args.command == "daily":
+        return daily_status(index,args)
     if args.live:
         try:
             save_limits(index, read_limits(index.home))
@@ -238,6 +275,9 @@ def main():
         period = f"{args.first} to {args.last}" if params["range"] == "custom" else args.range
         noun = "session" if totals["sessions"] == 1 else "sessions"
         print(f"QuotaHawk | {period} | {totals['total']:,} tokens | {totals['sessions']} {noun}")
+        if data["todaySpend"]["points"] is not None:
+            print(f"Observed weekly quota use today | {data['todaySpend']['points']:g} pp | "
+                  f"Resets or refills {data['todaySpend']['refills']}")
         if totals["events"]:
             hit = f"{totals['cached'] * 100 / totals['input']:.1f}%" if totals["input"] else "unreported"
             print(f"{totals['total'] - totals['cached']:,} excluding cached input | "

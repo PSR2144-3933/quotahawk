@@ -6,6 +6,7 @@ import { renderQuota, paceDetails, currentPace, projection, compactMarkup, rende
 import { table, renderSessions, detailView, turnView } from "./sessions.js";
 import { amount, tickClocks, priceGuide } from "./costs.js";
 import { openTools } from "./providers.js";
+import { openDaily } from "./daily.js";
 
 const tabs = {overview:"Usage overview", analytics:"Usage analytics", sessions:"Session explorer"};
 const filters = ["project", "model", "client", "effort", "speed", "q", "bucket", "since", "until"];
@@ -236,7 +237,7 @@ function render() {
     updateNotifications();
     if (paceSelection && $("drawer").open) refreshPace();
     if (state.tab === "overview") {
-      renderQuota(report.quotas, pool(), report.last5h);
+      renderQuota(report.quotas, pool(), report.last5h, report.todaySpend);
       renderLive(report.activity,report.activities,expandedLive,foldedLive);
       renderVolume(report, label());
       renderChart(report.series, metric);
@@ -798,11 +799,12 @@ $("settings").onclick = openSettings;
 $("price-guide").onclick = openPriceGuide;
 $("notifications").onclick = openNotifications;
 $("check-account").onclick = checkAccount;
+$("daily-use").onclick = () => openDaily(api, post, report?.codexHome?.kind === "sample");
 $("retry-account").onclick = checkAccount;
 $("pool").onchange = e => {
   activePool = e.target.value;
   remember("quotahawk.pool",activePool);
-  renderQuota(report.quotas, pool(), report.last5h);
+  renderQuota(report.quotas, pool(), report.last5h, report.todaySpend);
   updateCompact();
 };
 $("ranges").onclick = event => {
@@ -932,6 +934,7 @@ $("live").onclick = e => {
   if (button) openDetail(button.dataset.live,true);
 };
 $("quota").onclick = e => {
+  if (e.target.closest("[data-daily]")) return $("daily-use").click();
   if (e.target.closest("[data-five-hours]")) {
     route({range:"5h",bucket:"",since:"",until:"",page:1});
     return;

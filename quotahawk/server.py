@@ -12,7 +12,8 @@ from urllib.parse import parse_qsl, urlsplit
 
 from . import __version__, providers, reports
 from .access import Access, HEADER
-from .account import SAMPLE_MESSAGE, AccountError, read_limits, read_thread_usage, save_limits
+from .account import SAMPLE_MESSAGE, AccountError, read_daily_usage, read_limits, read_thread_usage, save_limits
+from .daily import daily_report
 from .desktop import VIEWS
 from .index import Watcher, connect
 from .notifications import recent_notices, record_notifications
@@ -24,7 +25,7 @@ STATIC = Path(__file__).with_name("static")
 ASSETS = {"/": ("index.html", "text/html"), "/focus": ("index.html", "text/html"),
           "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"),
           "/quotahawk.svg": ("quotahawk.svg", "image/svg+xml")}
-for module in ("ui", "charts", "quota", "sessions", "costs", "providers"):
+for module in ("ui", "charts", "quota", "sessions", "costs", "providers", "daily"):
     ASSETS[f"/{module}.js"] = (f"{module}.js", "text/javascript")
 
 
@@ -174,6 +175,8 @@ class Handler(BaseHTTPRequestHandler):
                                     "notices": recent_notices(db, now),
                                     "checkError": getattr(self.server, "check_error", None),
                                     "trayReady": getattr(self.server, "tray_ready", False)})
+                elif url.path == "/api/daily":
+                    self.send_json(daily_report(db,now,params.get("zone","local")))
                 elif url.path == "/api/calendar":
                     self.send_json(reports.calendar(db, now))
                 elif url.path == "/api/timing":
@@ -296,7 +299,8 @@ class Handler(BaseHTTPRequestHandler):
             self.exchange(origin)
             return
         if self.server.index.codex_home["kind"] == "sample" and self.path in (
-                "/api/startup", "/api/notifications/test", "/api/account", "/api/session/check", "/api/tools"):
+                "/api/startup", "/api/notifications/test", "/api/account", "/api/session/check", "/api/tools",
+                "/api/account/daily"):
             self.send_json({"error": SAMPLE_MESSAGE}, 409)
             return
         if self.path == "/api/tools":
@@ -321,14 +325,16 @@ class Handler(BaseHTTPRequestHandler):
             except sqlite3.Error:
                 self.send_json({"error": "Could not save these preferences. Try again."}, 503)
             return
-        if self.path not in ("/api/account", "/api/session/check"):
+        if self.path not in ("/api/account", "/api/session/check", "/api/account/daily"):
             self.send_json({"error": "Unknown action"}, 404)
             return
         if not self.server.account_lock.acquire(blocking=False):
             self.send_json({"error": "An account check is already in progress."}, 409)
             return
         try:
-            if self.path == "/api/session/check":
+            if self.path == "/api/account/daily":
+                self.send_json(read_daily_usage(self.server.index.home))
+            elif self.path == "/api/session/check":
                 body = self.read_body(256)
                 sid = body.get("id") if isinstance(body, dict) else None
                 if not isinstance(sid, str) or not UUID.fullmatch(sid):

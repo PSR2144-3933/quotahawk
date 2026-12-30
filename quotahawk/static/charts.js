@@ -37,7 +37,7 @@ function renderVolume(report, label) {
   const comparison = before ? change(t.total, before.total) : "";
   const comparisonTitle = report.period.rolling ? "Compared with the previous five hours" :
     before ? `Compared with ${spanLabel(before.first, before.last)}${before.partial ? " through this time" : ""}` : "";
-  $("volume-period").textContent = label;
+  $("volume-period").textContent = "Local · " + label;
   put($("volume"), `
     <div class="total-line">
       <strong class="big-number" title="${exact(t.total)} tokens">${short(t.total)}</strong>

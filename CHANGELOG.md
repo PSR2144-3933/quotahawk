@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-rc.3 · December 30, 2026
+
+- Separate observed weekly allowance used today from the recommended pace until reset. Inspect individual refill intervals without counting a one-point fluctuation twice.
+- Compare local totals with dated token counts supplied by Codex in **Daily use**. Regroup local records by UTC without shifting account dates. Run `python monitor.py daily --live` for the same comparison in the terminal.
+- Recognize the Pro 100, 200 and 500 identifiers and apply the Pro weighting rule consistently. The first scan refreshes the local index.
+
 ## 1.0.0-rc.2 · December 30, 2026
 
 First public release candidate under the QuotaHawk name. The Windows x64 build is portable and unsigned.

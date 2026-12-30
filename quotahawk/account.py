@@ -8,6 +8,7 @@ import subprocess
 import threading
 import time
 from contextlib import closing, suppress
+from datetime import date
 from pathlib import Path
 
 from . import __version__
@@ -52,6 +53,8 @@ def account_failure(error, method, source, *, initializing=False):
     if any(term in message for term in ("timed out", "timeout", "connect", "sending request",
                                         "network", "proxy", "dns", "tls")):
         return AccountError("The Codex CLI couldn’t reach the usage service. Check its network or proxy connection.")
+    if method == "daily":
+        return AccountError("Codex could not return daily totals. Local history is still available.")
     if session:
         return AccountError("Codex could not return a session estimate. Check the active account and CLI version.")
     return AccountError("Codex could not return account limits. Local session tracking is still available.")
@@ -125,7 +128,8 @@ def _read_account(home, method, params, command, timeout):
             if msg["id"] != request_id:
                 continue
             if "error" in msg:
-                raise account_failure(msg["error"], method, source, initializing=request_id == 1)
+                context = "daily" if method == "account/usage/read" and not params else method
+                raise account_failure(msg["error"], context, source, initializing=request_id == 1)
             return msg["result"]
 
     try:
@@ -154,6 +158,30 @@ def _read_account(home, method, params, command, timeout):
 
 def read_limits(home, command=None, timeout=18):
     return _read_account(home, "account/rateLimits/read", {}, command, timeout)
+
+
+def read_daily_usage(home, command=None, timeout=18):
+    """Keep only the date labels and aggregate token counts provided by Codex."""
+    result = _read_account(home, "account/usage/read", {}, command, timeout)
+    buckets = result.get("dailyUsageBuckets")
+    days = {}
+    for bucket in buckets if isinstance(buckets,list) else ():
+        if not isinstance(bucket,dict):
+            continue
+        day, tokens = bucket.get("startDate"), bucket.get("tokens")
+        if type(tokens) is not int or not 0 <= tokens < 2**53 or not isinstance(day,str):
+            continue
+        try:
+            if date.fromisoformat(day).isoformat() != day:
+                continue
+        except ValueError:
+            continue
+        if day in days and days[day] != tokens:
+            raise AccountError("Codex returned conflicting daily totals. Try again later.")
+        days[day] = tokens
+    if not days:
+        raise AccountError("Codex did not provide daily totals for this account. Local usage is still available.")
+    return {"days":days, "checkedAt":time.time(), "latest":max(days)}
 
 
 def read_thread_usage(home, sid, command=None, timeout=18):

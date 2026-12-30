@@ -66,6 +66,11 @@ class PricingTests(unittest.TestCase):
         self.assertFalse(item.long_input)
         self.assertAlmostEqual(price(speed="Fast").api_usd,2.48)
 
+    def test_all_pro_tiers_share_the_same_work_weight(self):
+        for tier in ("prolite","promax"):
+            for speed in ("Standard","Fast"):
+                self.assertEqual(price(plan=tier,speed=speed),price(plan="pro",speed=speed))
+
     def test_long_context_applies_to_entire_request_only_on_api(self):
         self.assertFalse(price(size=272000).long_input)
         self.assertTrue(price(size=272001).long_input)

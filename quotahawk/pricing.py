@@ -98,6 +98,6 @@ def estimate(model, speed, client, ts, usage, request_input, plan=""):
     # Used solely as a relative weight when several sessions share a measured
     # drop. The observed window supplies the scale in percentage points.
     weight = base * included_multiplier
-    if model == "gpt-6.3-astra" and plan in ("plus", "pro", "business", "team"):
+    if model == "gpt-6.3-astra" and plan in ("plus", "pro", "prolite", "promax", "business", "team"):
         weight /= 3
     return Estimate(api, base * credit_multiplier, weight, basis, long)

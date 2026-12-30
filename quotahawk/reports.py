@@ -12,6 +12,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
 from .allowance import live_shares, quota_share
+from .daily import today_spend
 from .index import BIN_SECONDS
 from .pricing import API_SOURCE, CREDIT_SOURCE, RATE_DATE
 from .quota import quota_report, window_forecast
@@ -453,6 +454,7 @@ def overview(db, params, now=None):
     series = timeseries(db, where, args, params.get("range", "7d"), now)
     recent = series if params == {"range": "5h"} else quarter_hours(db, *selection({"range": "5h"}, now))
     return {"totals": totals, "series": series, "last5h": [r["total"] for r in recent],
+            "todaySpend": today_spend(db, now),
             "projects": groups["project"][:5], "groups": groups, "period": period_info(db, params, now),
             "recent": session_rows(db, where, args, 1, 4, clocks=clocks), "quotas": quota_report(db, now),
             "rateCard": PRICE_INFO}

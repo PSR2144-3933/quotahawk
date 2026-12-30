@@ -79,12 +79,26 @@ class DashboardRequests(unittest.TestCase):
         action = ["X-QuotaHawk: local", "Origin: http://127.0.0.1:47821"]
         with patch("quotahawk.server.read_limits") as read:
             Server.idle_checks(self.server)
-            for path in ("/api/startup", "/api/notifications/test", "/api/account", "/api/session/check", "/api/tools"):
+            for path in ("/api/startup", "/api/notifications/test", "/api/account", "/api/account/daily", "/api/session/check", "/api/tools"):
                 status, response = self.send(path, "POST", headers=action)
                 self.assertEqual(status, 409)
                 self.assertIn("sample data", json.loads(response)["error"])
             read.assert_not_called()
         self.assertEqual(json.loads(self.send("/api/overview")[1])["codexHome"]["kind"], "sample")
+
+    def test_daily_provider_check_is_explicit_and_does_not_overwrite_quota(self):
+        action = ["X-QuotaHawk: local","Origin: http://127.0.0.1:47821"]
+        daily = {"days":{"2026-12-10":100},"latest":"2026-12-10"}
+        with patch("quotahawk.server.read_daily_usage",return_value=daily) as read:
+            self.assertEqual(self.send("/api/daily?zone=invalid")[0],400)
+            self.assertEqual(len(json.loads(self.send("/api/daily?zone=utc")[1])["days"]),14)
+            self.assertEqual(self.send("/api/account/daily","POST")[0],403)
+            read.assert_not_called()
+            self.assertEqual(json.loads(self.send("/api/account/daily","POST",headers=action)[1]),daily)
+            read.assert_called_once_with(self.server.index.home)
+            report = json.loads(self.send("/api/overview")[1])
+            self.assertEqual(report["quotas"],[])
+            self.assertNotIn("dailyUsageBuckets", report)
 
     def test_other_tools_are_explicit_same_origin_and_do_not_touch_codex_data(self):
         headers = ["X-QuotaHawk: local", "Origin: http://127.0.0.1:47821"]

@@ -57,10 +57,10 @@ class PrivateRequests(unittest.TestCase):
             self.assertEqual(status,200)
             self.assertNotIn(self.server.access.key.encode(),body)
         for route in ("/api/overview","/api/quota","/api/instance","/api/sessions","/api/session","/api/turn",
-                      "/api/timing","/api/calendar","/export.csv"):
+                      "/api/timing","/api/calendar","/api/daily","/export.csv"):
             self.assertEqual(self.send(route,authorized=False)[0],401)
             self.assertEqual(self.send(route,headers=[HEADER+": wrong"],authorized=False)[0],401)
-        for route in ("/api/tools","/api/account","/api/session/check","/api/preferences","/api/startup",
+        for route in ("/api/tools","/api/account","/api/account/daily","/api/session/check","/api/preferences","/api/startup",
                       "/api/notifications/test","/api/window","/api/browser-ticket","/api/export-ticket"):
             self.assertEqual(self.send(route,"POST",headers=self.headers,authorized=False)[0],401)
         self.assertEqual(self.send("/api/quota",headers=["Host: localhost:47821"])[0],403)

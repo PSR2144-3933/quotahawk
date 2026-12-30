@@ -537,6 +537,71 @@ h2 {
   flex-wrap: wrap;
   justify-content: space-between;
 }
+.today-use {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--softline);
+  margin-top: 12px;
+  background: transparent;
+  font-size: 12px;
+  text-align: left;
+}
+.today-use:hover { color: var(--accent); }
+.today-use strong { margin-left: auto; font: 12px var(--mono); white-space: nowrap; }
+.today-use .ico { height: 13px; width: 13px; color: var(--accent); }
+.today-use + .budget { border-top: 0; margin-top: 5px; padding-top: 0; }
+.day-controls,.day-heading,.day-segment,.day-exact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.day-controls { margin: 16px 0 9px; }
+#daily-panel p { color: var(--muted); font-size: 12px; line-height: 1.55; }
+.day-breakdown {
+  margin: 14px 0;
+  padding: 14px;
+  background: var(--mast);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.day-heading { font-size: 14px; margin-bottom: 9px; }
+.day-heading strong { color: var(--accent); font-family: var(--mono); }
+.day-segment { font-size: 12px; color: var(--muted); margin: 5px 0; }
+.day-segment b { color: var(--text); }
+.day-exact { margin: 11px 0 6px; border-top: 1px solid var(--softline); padding-top: 10px; }
+.day-exact span { font-size: 11px; color: var(--muted); }
+.day-exact b { display: block; font: 14px var(--mono); color: var(--text); margin-top: 3px; }
+.day-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr 1fr;
+  padding: 9px;
+  gap: 4px;
+  align-items: center;
+  text-align: right;
+}
+.day-grid > :first-child { text-align: left; font-family: var(--sans); }
+.day-columns { color: var(--muted); font-size: 11px; }
+.day-button { color: var(--text); background: none; border: 0; border-top: 1px solid var(--softline); font: 12px var(--mono); }
+.day-button small { color: var(--amber); }
+.day-button:hover { background: var(--raised); }
+.day-button[aria-pressed=true] { color: var(--accent); background: var(--tint); }
+#day-list { margin-bottom: 14px; }
+@media (max-width: 560px) {
+  .day-grid { padding-inline: 3px; font-size: 11px; }
+  .day-breakdown { padding: 10px; }
+  .day-exact b { font-size: 13px; }
+  .today-use, .today-use strong { font-size: 11px; }
+  .quota-panel .panel-head { row-gap: 9px; }
+  .quota-actions { flex-wrap: wrap; }
+}
 .local-activity {
   border: 0;
   border-top: 1px solid var(--softline);

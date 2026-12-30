@@ -14,6 +14,8 @@ QuotaHawk is a single-user monitor for a trusted computer. The application has n
 
 The normal file watcher needs no provider connection. **Check account**, `status --live` and optional idle checks call the installed Codex app-server for limits. **Check whole session with Codex** sends the selected thread ID to the app-server for an estimate. The installed client handles authentication and can contact its provider. Automatic idle checks start disabled.
 
+**Daily use** starts with local readings. **Check Codex totals** and `daily --live` request the account's daily token counts without transmitting a thread ID. The dashboard uses only the reported dates and token totals and does not save them in the local index. Idle checks never fetch this daily history.
+
 In **Other tools**, Antigravity runs `agy usage --json` and OpenCode runs `opencode stats --days 7 --json`. These tools may access their configured services. QuotaHawk starts them from a temporary directory without a prompt. Install only CLIs you trust. A check never requests a completion or redeems quota resets.
 
 Gemini CLI, Claude Code and Kimi Code checks read saved sessions in `~/.gemini/tmp`, `~/.claude/projects` and `~/.kimi-code/sessions`, respectively. QuotaHawk extracts metering counters locally. It only returns summary statistics to the dashboard. A check uses the operating-system user's default tool folders even if Codex uses a custom data folder.

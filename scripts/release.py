@@ -14,16 +14,16 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = "index.html app.css app.js charts.js costs.js providers.js quota.js sessions.js ui.js quotahawk.ico quotahawk.svg"
-MODULES = """__init__ access account allowance desktop index local_usage notifications preferences pricing
+ASSETS = "index.html app.css app.js charts.js costs.js daily.js providers.js quota.js sessions.js ui.js quotahawk.ico quotahawk.svg"
+MODULES = """__init__ access account allowance daily desktop index local_usage notifications preferences pricing
              providers quota reports server session_time startup telemetry tray"""
-TESTS = """access account_source archives concurrent desktop five_hours http monitor providers
+TESTS = """access account_source archives concurrent daily desktop five_hours http monitor providers
            quota_notifications release session_costs"""
 DOCUMENTS = "README.md LICENSE PRIVACY.md SECURITY.md CHANGELOG.md CONTRIBUTING.md"
 SOURCE = [
     *DOCUMENTS.split(), ".gitignore", ".gitattributes", "monitor.py", "requirements.txt",
     "scripts/build-windows.ps1", "scripts/release.py", "windows/QuotaHawk.cs", "windows/QuotaHawk.manifest",
-    "windows/version-info.in", "docs/overview.png", "docs/analytics.png", "docs/other-tools.png",
+    "windows/version-info.in", "docs/overview.png", "docs/analytics.png", "docs/other-tools.png", "docs/daily.png",
     *(f"quotahawk/{name}.py" for name in MODULES.split()),
     *(f"quotahawk/static/{name}" for name in ASSETS.split()),
     *(f"tests/test_{name}.py" for name in TESTS.split()),

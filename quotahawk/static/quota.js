@@ -80,8 +80,13 @@ function weeklyOnly(pool) {
   return rows.length === 1 && rows[0][1].minutes === 10080;
 }
 
+function proLabel(pool) {
+  const plan = pool?.plan?.toLowerCase();
+  return plan === "promax" ? "Pro 500" : plan === "prolite" ? "Pro 100" : plan === "pro" ? "Pro 200" : "";
+}
+
 function proWeekly(pool) {
-  return weeklyOnly(pool) && pool.pool === "codex" && pool.plan?.toLowerCase() === "pro";
+  return weeklyOnly(pool) && pool.pool === "codex" && Boolean(proLabel(pool));
 }
 
 function recentLocalUsage(bins) {
@@ -96,7 +101,7 @@ function recentLocalUsage(bins) {
   </button>`;
 }
 
-function renderQuota(pools, pool, recent) {
+function renderQuota(pools, pool, recent, today) {
   put($("pool"), pools.map(p => `<option value="${html(p.pool)}">${html(p.name)}</option>`).join(""));
   $("pool").value = pool?.pool || "";
   $("pool").hidden = pools.length < 2;
@@ -143,16 +148,21 @@ function renderQuota(pools, pool, recent) {
     const hours = (first[1].resets - Date.now() / 1000) / 3600;
     const perDay = hours > 36;
     const amount = left / hours * (perDay ? 24 : 1);
-    if (hours > 0) budget = `<div class="budget">Budget until reset <strong>${rateLabel(amount)}/${perDay ? "day" : "h"}</strong></div>`;
+    if (hours > 0) budget = `<div class="budget" title="Remaining balance divided by time left. This is a suggested pace.">To last until reset <strong>${rateLabel(amount)}/${perDay ? "day" : "h"}</strong></div>`;
   }
-  const explanation = proWeekly(pool) ? "Pro · Weekly only · No 5-hour cap" :
+  const todayLine = pool.pool === "codex" && today && rows.some(([,w])=>w.minutes===10080) ?
+    `<button class="today-use" data-daily data-focus-key="daily" title="Weekly percentage points consumed since local midnight. Open daily details.">
+       <span>Used today${today.refills ? ` · ${today.refills} refill${today.refills===1?"":"s"}` : ""}</span>
+       <strong>${today.points == null ? "Awaiting data" : `${exact(today.points)} pp`}</strong>${icon("right")}
+     </button>` : "";
+  const explanation = proWeekly(pool) ? `${proLabel(pool)} · Weekly only · No 5-hour cap` :
     weeklyOnly(pool) ? "Only a weekly window reported" : "";
   const activity = weeklyOnly(pool) && pool.pool === "codex" ? recentLocalUsage(recent) : "";
-  const title = [pool.name, pool.plan].filter(Boolean).join(" · ");
+  const title = [pool.name, proLabel(pool) || pool.plan].filter(Boolean).join(" · ");
   put($("quota"), `<div class="quota-body">${dial(left, caption)}
     <div class="window-list">
       ${explanation ? `<div class="window-scope">${explanation}</div>` : ""}
-      ${rows.map(windowRow).join("")}${budget}${allowance}${activity}
+      ${rows.map(windowRow).join("")}${todayLine}${budget}${allowance}${activity}
     </div>
     </div>${note}
     <div class="quota-foot">
@@ -396,7 +406,7 @@ function compactMarkup(pool, activity, home, activities) {
     <span>${first ? "remaining · " + html(windowName(first[0],first[1].minutes)) : "Awaiting current quota"}</span>
   </div>
     ${windows(pool).map(windowRow).join("")}${rates}${alert}${summary}
-  <div class="compact-foot">${pool ? `${proWeekly(pool) ? "Pro · Weekly only" : html(pool.name)} · ${html(observed(pool))}` : "Run a Codex turn or check your account in the dashboard."}</div>`;
+  <div class="compact-foot">${pool ? `${proWeekly(pool) ? proLabel(pool) + " · Weekly only" : html(pool.name)} · ${html(observed(pool))}` : "Run a Codex turn or check your account in the dashboard."}</div>`;
 }
 
 export { renderQuota, paceDetails, currentPace, projection, compactMarkup, renderLive };
