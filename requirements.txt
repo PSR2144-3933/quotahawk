@@ -1,0 +1,2 @@
+# Python 3.14 includes compression.zstd. The Windows build also bundles this reader on 3.10–3.13.
+backports.zstd==1.9.0 ; python_version < "3.14"

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>QuotaHawk · Codex usage monitor</title>
+  <link rel="icon" href="/quotahawk.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main id="locked" hidden>
+    <img src="/quotahawk.svg" alt="" width="48" height="48">
+    <h1>Open a private dashboard</h1>
+    <p>This tab has no active QuotaHawk session. Right-click the QuotaHawk tray icon and choose <b>Open in browser</b>.</p>
+    <p>From a terminal, start QuotaHawk with <code>--browser</code> and the same port and data options.</p>
+    <p>Launch links work once and expire after one minute.</p>
+  </main>
+  <div id="dashboard" hidden>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="#overview" aria-label="QuotaHawk overview"><img src="/quotahawk.svg" alt="">QuotaHawk</a>
+        <span class="product-name">Codex usage monitor</span>
+        <nav class="nav" aria-label="Main navigation">
+          <a id="nav-overview" href="#overview">Overview</a>
+          <a id="nav-analytics" href="#analytics">Analytics</a>
+          <a id="nav-sessions" href="#sessions">Sessions</a>
+        </nav>
+        <div class="mast-actions">
+          <span id="status" class="status"><i></i><span>Connecting</span></span>
+          <button id="focus-button" class="button" title="Open a compact quota monitor" aria-label="Focus view"><span data-icon="focus"></span><span>Focus view</span></button>
+          <button id="other-tools" class="icon-button" title="Other tools · Antigravity, Gemini, Claude, Kimi and OpenCode" aria-label="Other tools" hidden><span data-icon="tools"></span></button>
+          <button id="notifications" class="icon-button" aria-label="Quota notifications" title="Quota notifications"><span data-icon="bell"></span><i hidden></i></button>
+          <button id="theme" class="icon-button" aria-label="Switch to light theme" title="Switch theme"><span data-icon="sun"></span></button>
+          <button id="settings" class="icon-button" aria-label="Monitor settings" title="Monitor settings"><span data-icon="settings"></span></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="page-heading">
+        <div><h1 id="page-title">Usage overview</h1><p id="dateline" class="muted"></p></div>
+        <div class="tools">
+          <div id="ranges" class="segmented" role="group" aria-label="Time range">
+            <button data-range="5h" title="Rolling local activity over the last five hours" aria-label="Last 5 hours">5h</button>
+            <button data-range="today">Today</button>
+            <button data-range="7d">7 days</button>
+            <button data-range="30d">30 days</button>
+            <button data-range="all">All time</button>
+            <button data-range="custom" aria-label="Custom dates" title="Custom dates"><span data-icon="calendar"></span></button>
+          </div>
+          <a id="export" class="button" aria-label="Export CSV" title="Export CSV" href="/export.csv?range=7d" download><span data-icon="download"></span><span>Export CSV</span></a>
+        </div>
+      </div>
+      <div id="source-info" class="source-info" hidden></div>
+      <div id="account-warning" class="notice account-warning" role="status" hidden>
+        <span></span><button id="retry-account" class="text-button">Try again</button>
+      </div>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div id="overview">
+        <div id="live" hidden></div>
+        <div class="board">
+          <section class="panel quota-panel">
+            <header class="panel-head">
+              <h2><span class="section-icon" data-icon="gauge"></span>Quota runway</h2>
+              <div class="quota-actions">
+                <select id="pool" aria-label="Quota pool" hidden></select>
+                <button id="check-account" class="text-button" title="Ask your signed-in Codex CLI for a fresh account snapshot"><span data-icon="refresh"></span><span>Check account</span></button>
+              </div>
+            </header>
+            <div id="quota" class="loading"></div>
+          </section>
+          <section class="panel volume-panel">
+            <header class="panel-head"><h2><span class="section-icon" data-icon="layers"></span>Usage &amp; cost</h2>
+              <span class="volume-tools"><span id="volume-period" class="quiet"></span><button id="price-guide" class="text-button" title="How time and cost are estimated" aria-label="How time and cost are estimated"><span data-icon="info"></span></button></span>
+            </header>
+            <div id="volume" class="loading"></div>
+          </section>
+          <section class="panel activity-panel">
+            <header class="panel-head">
+              <h2><span class="section-icon" data-icon="activity"></span><span id="activity-title">Token activity</span></h2>
+              <div class="segmented mini" id="metrics" role="group" aria-label="Activity metric">
+                <button data-metric="total" aria-pressed="true">All tokens</button>
+                <button data-metric="fresh" aria-pressed="false">Exclude cached</button>
+                <button data-metric="output" aria-pressed="false">Output</button>
+                <button data-metric="api" aria-pressed="false">API cost</button>
+                <button data-metric="credits" aria-pressed="false">Credits</button>
+              </div>
+            </header>
+            <div id="activity" class="loading"></div>
+          </section>
+          <section class="panel workspace-panel">
+            <header class="panel-head">
+              <h2><span class="section-icon" data-icon="folder"></span>Usage by</h2>
+              <select id="group" class="mini-select" aria-label="Group top usage by">
+                <option value="project">Workspace</option><option value="model">Model</option><option value="client">Client</option>
+                <option value="effort">Effort</option><option value="speed">Speed</option>
+              </select>
+            </header>
+            <div id="projects" class="loading"></div>
+          </section>
+        </div>
+        <section class="panel recent-panel">
+          <header class="panel-head"><h2><span class="section-icon" data-icon="terminal"></span>Recent sessions</h2><a id="all-sessions" class="text-button" href="#sessions">View all <span data-icon="arrow"></span></a></header>
+          <div id="recent"></div>
+        </section>
+      </div>
+      <div id="analytics" hidden>
+        <section class="panel comparison-panel">
+          <header class="panel-head">
+            <h2><span class="section-icon" data-icon="trend"></span>Period comparison</h2>
+            <span class="quiet" id="comparison-caption"></span>
+          </header>
+          <div id="comparison" class="comparison-grid"></div>
+        </section>
+        <section class="panel calendar-panel">
+          <header class="panel-head">
+            <h2><span class="section-icon" data-icon="calendar"></span>Activity calendar</h2>
+            <span id="calendar-caption" class="quiet"></span>
+          </header>
+          <div id="calendar"></div>
+        </section>
+        <section class="panel rank-panel">
+          <header class="panel-head">
+            <h2><span class="section-icon" data-icon="layers"></span>
+              <select class="mini-select" id="analysis-mode" aria-label="Analysis view">
+                <option value="tokens">Token usage</option><option value="cost">Estimated costs</option><option value="timing">Turn timing</option>
+              </select>
+            </h2>
+            <div id="dimensions" class="segmented mini" role="group" aria-label="Group breakdown by">
+              <button data-group="model">Models</button><button data-group="project">Workspaces</button><button data-group="client">Clients</button>
+              <button data-group="effort">Effort</button><button data-group="speed">Speed</button>
+            </div>
+          </header>
+          <div id="analysis-table"></div>
+        </section>
+      </div>
+      <div id="sessions" hidden>
+        <section class="panel explorer">
+          <div class="filters">
+            <label class="search"><span data-icon="search"></span><input id="query" type="search" maxlength="150" placeholder="Search sessions" aria-label="Search sessions"></label>
+            <select id="workspace-filter" aria-label="Filter by workspace"></select>
+            <select id="model-filter" aria-label="Filter by model"></select>
+            <select id="client-filter" aria-label="Filter by client"></select>
+            <select id="effort-filter" aria-label="Filter by reasoning effort"></select>
+            <select id="speed-filter" aria-label="Filter by speed"></select>
+            <select id="sort-filter" aria-label="Sort sessions">
+              <option value="recent">Most recent</option><option value="tokens">Most tokens</option>
+              <option value="uncached">Most excluding cache</option><option value="output">Most output</option>
+              <option value="events">Most events</option>
+              <option value="active">Longest active time</option><option value="api">Highest API estimate</option>
+              <option value="credits">Most Codex credits</option>
+            </select>
+            <button class="text-button" id="clear-filters" hidden>Clear filters</button>
+          </div>
+          <div class="selection-bar"><div id="selected-bucket" hidden></div><div id="session-totals"></div></div>
+          <div id="session-table"></div>
+          <div class="pagination"><span id="page-count"></span><div><button class="button" id="prev">Previous</button><button class="button" id="next">Next</button></div></div>
+        </section>
+      </div>
+      <footer><span><span data-icon="database"></span><span id="index-info">Reading local Codex metadata</span></span><span>QuotaHawk <b>·</b> Local monitor</span></footer>
+    </main>
+  </div>
+  <main id="compact" hidden></main>
+  <dialog id="drawer" aria-labelledby="drawer-label">
+    <div class="drawer-head">
+      <span class="drawer-label" id="drawer-label"></span>
+      <button id="close-detail" class="icon-button" title="Close" aria-label="Close details" autofocus><span data-icon="close"></span></button>
+    </div>
+    <div id="detail"></div>
+  </dialog>
+  <dialog id="dates" aria-labelledby="dates-title">
+    <form id="date-form">
+      <h2 id="dates-title">Choose a date range</h2>
+      <div class="date-row">
+        <label>From<input type="date" id="date-from" required min="1970-01-01"></label>
+        <label>Through<input type="date" id="date-to" required min="1970-01-01"></label>
+      </div>
+      <div class="date-actions"><button type="button" class="button" id="cancel-dates">Cancel</button><button type="submit" class="button primary">Apply dates</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
